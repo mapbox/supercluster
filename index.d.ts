@@ -5,30 +5,39 @@ import type {BBox, Feature, GeoJsonProperties, MultiPoint, Point} from 'geojson'
 /** Default properties type, allowing any properties. Prefer concrete types where you can. */
 export interface AnyProps { [name: string]: any; }
 
-// Constructor input: every field is optional and falls back to its default. The resolved set of
-// options, with defaults filled in, is what `Supercluster.options` exposes.
+// Constructor input: every field is optional and falls back to its default. Each is also
+// explicitly `| undefined` so that callers with `exactOptionalPropertyTypes` enabled can assign
+// `undefined` directly (e.g. from a spread or a conditional), not only omit the field. The
+// resolved set of options, with defaults filled in, is what `Supercluster.options` exposes.
 export interface Options<P, C> {
     /** Minimum zoom level at which clusters are generated. @default 0 */
-    minZoom?: number;
+    minZoom?: number | undefined;
     /** Maximum zoom level at which clusters are generated; capped at 30. @default 16 */
-    maxZoom?: number;
+    maxZoom?: number | undefined;
     /** Minimum number of points to form a cluster. @default 2 */
-    minPoints?: number;
+    minPoints?: number | undefined;
     /** Cluster radius, in pixels. @default 40 */
-    radius?: number;
+    radius?: number | undefined;
     /** (Tiles) Tile extent; radius is calculated relative to this value. @default 512 */
-    extent?: number;
+    extent?: number | undefined;
     /** Size of the KD-tree leaf node; affects performance. @default 64 */
-    nodeSize?: number;
+    nodeSize?: number | undefined;
     /** Whether timing info should be logged. @default false */
-    log?: boolean;
+    log?: boolean | undefined;
     /** Whether to generate ids for input features in vector tiles. @default false */
-    generateId?: boolean;
+    generateId?: boolean | undefined;
     /** Cluster properties for a single point, e.g. `props => ({sum: props.myValue})`. Defaults to identity. */
-    map?: (props: P) => C;
+    map?: ((props: P) => C) | undefined;
     /** Merges two clusters' properties, e.g. `(accumulated, props) => { accumulated.sum += props.sum; }` */
-    reduce?: ((accumulated: C, props: Readonly<C>) => void) | null;
+    reduce?: ((accumulated: C, props: Readonly<C>) => void) | null | undefined;
 }
+
+// Resolved form of Options: every default has been applied, so `undefined` is dropped from the
+// property types (reduce's `null` is kept — that's its default). Keeps `Supercluster.options` as
+// strongly typed as before, even now that Options itself admits `| undefined`.
+type ResolvedOptions<P, C> = {
+    [K in keyof Options<P, C>]-?: Exclude<Options<P, C>[K], undefined>;
+};
 
 /** A GeoJSON Feature whose geometry is a Point — what getClusters and getLeaves hand back. */
 export type PointFeature<P> = Feature<Point, P>;
@@ -90,7 +99,7 @@ export default class Supercluster<
 > {
     constructor(options?: Options<P, C>);
 
-    options: Readonly<Required<Options<P, C>>>;
+    options: Readonly<ResolvedOptions<P, C>>;
 
     /** Loads an array of point (or multi-point) features. Once loaded, the index is immutable. */
     load(points: InputFeature<P>[]): this;

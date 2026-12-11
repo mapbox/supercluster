@@ -6,6 +6,7 @@
         "lib": ["ES2022"],
         "noEmit": true,
         "strict": true,
+        "exactOptionalPropertyTypes": true,
         "skipLibCheck": true,
         "allowImportingTsExtensions": true,
         "isolatedModules": true,

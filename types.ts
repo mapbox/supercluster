@@ -15,6 +15,27 @@ const empty: Options<Place, Totals> = {};
 new Supercluster(empty);
 new Supercluster();
 
+// Each optional field also admits an explicit `undefined`, so a spread or a conditional that
+// resolves to `undefined` still compiles under `exactOptionalPropertyTypes` (which this tsconfig
+// turns on). Without `| undefined` on the field types, every line below would fail to compile.
+const explicitUndefined: Options<Place, Totals> = {
+    minZoom: undefined,
+    maxZoom: undefined,
+    minPoints: undefined,
+    radius: undefined,
+    extent: undefined,
+    nodeSize: undefined,
+    log: undefined,
+    generateId: undefined,
+    map: undefined,
+    reduce: undefined,
+};
+new Supercluster(explicitUndefined);
+
+// A spread of a partial config is the pattern that first surfaces the problem in consumer code.
+declare const partial: {radius?: number};
+new Supercluster<Place, Totals>({extent: 8192, ...partial});
+
 // The map/reduce pair is where the two type parameters have to line up: `map` takes the input feature's
 // own properties (P) and returns the cluster accumulator (C), and `reduce` sees only C on both sides.
 const index = new Supercluster<Place, Totals>({
