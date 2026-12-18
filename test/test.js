@@ -95,6 +95,23 @@ test('aggregates cluster properties with reduce', () => {
         [298, 122, 12, 36, 98, 7, 24, 8, 125, 98, 125, 12, 36, 8]);
 });
 
+test('reloading drops cluster properties from the previous dataset', () => {
+    const options = {
+        map: props => ({sum: props.scalerank}),
+        reduce: (a, b) => { a.sum += b.sum; }
+    };
+    const index = new Supercluster(options).load(places.features);
+    const subset = places.features.slice(0, 100);
+    const fresh = new Supercluster(options).load(subset);
+
+    index.load(subset);
+    assert.equal(index.clusterProps.length, fresh.clusterProps.length);
+    assert.deepEqual(index.getTile(0, 0, 0), fresh.getTile(0, 0, 0));
+
+    index.load([]);
+    assert.equal(index.clusterProps.length, 0);
+});
+
 test('returns clusters when query crosses international dateline', () => {
     const index = new Supercluster().load([
         {
