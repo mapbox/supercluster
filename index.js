@@ -193,6 +193,7 @@ export default class Supercluster {
     }
 
     getLeaves(clusterId, limit, offset) {
+        if (limit === 0) return [];
         limit = limit || 10;
         offset = offset || 0;
 

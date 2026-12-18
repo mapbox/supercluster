@@ -253,3 +253,10 @@ test('does not throw on zero items', () => {
         assert.deepEqual(index.getClusters([-180, -85, 180, 85], 0), []);
     });
 });
+
+test('distinguishes a zero leaf limit from an omitted limit', () => {
+    const index = new Supercluster().load(places.features);
+    assert.deepEqual(index.getLeaves(164, 0, 5), []);
+    assert.equal(index.getLeaves(164).length, 10);
+    assert.equal(index.getLeaves(164, Infinity).length, 16);
+});
