@@ -167,6 +167,11 @@ export default class Supercluster {
     }
 
     getChildren(clusterId) {
+        const {data, offsets} = this._getChildOffsets(clusterId);
+        return offsets.map(k => this._featureJSON(data, k));
+    }
+
+    _getChildOffsets(clusterId) {
         const originId = this._getOriginId(clusterId);
         const originZoom = this._getOriginZoom(clusterId);
         const errorMsg = 'No cluster with the specified id.';
@@ -181,15 +186,15 @@ export default class Supercluster {
         const x = data[originId * this.stride];
         const y = data[originId * this.stride + 1];
         const ids = tree.within(x, y, r * SCALE);
-        const children = [];
+        const offsets = [];
         for (const id of ids) {
             const k = id * this.stride;
-            if (data[k + OFFSET_PARENT] === clusterId) children.push(this._featureJSON(data, k));
+            if (data[k + OFFSET_PARENT] === clusterId) offsets.push(k);
         }
 
-        if (children.length === 0) throw new Error(errorMsg);
+        if (offsets.length === 0) throw new Error(errorMsg);
 
-        return children;
+        return {data, offsets};
     }
 
     getLeaves(clusterId, limit, offset) {
@@ -252,18 +257,18 @@ export default class Supercluster {
     }
 
     _appendLeaves(result, clusterId, limit, offset, skipped) {
-        const children = this.getChildren(clusterId);
+        const {data, offsets} = this._getChildOffsets(clusterId);
 
-        for (const child of children) {
-            const props = child.properties;
-
-            if (props && props.cluster) {
-                if (skipped + props.point_count <= offset) {
+        for (const k of offsets) {
+            // Input points can have their own cluster properties.
+            const count = data[k + OFFSET_NUM];
+            if (count > 1) {
+                if (skipped + count <= offset) {
                     // skip the whole cluster
-                    skipped += props.point_count;
+                    skipped += count;
                 } else {
                     // enter the cluster
-                    skipped = this._appendLeaves(result, props.cluster_id, limit, offset, skipped);
+                    skipped = this._appendLeaves(result, data[k + OFFSET_ID], limit, offset, skipped);
                     // exit the cluster
                 }
             } else if (skipped < offset) {
@@ -271,7 +276,7 @@ export default class Supercluster {
                 skipped++;
             } else {
                 // add a single point
-                result.push(child);
+                result.push(this._featureJSON(data, k));
             }
             if (result.length === limit) break;
         }
