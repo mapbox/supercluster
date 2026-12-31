@@ -111,6 +111,8 @@ export default class Supercluster {
 
         // cluster points on max zoom, then cluster the results on previous zoom, etc.;
         // results in a cluster hierarchy across zoom levels
+        // Each coarser tree has at most prevNum items. Only the prefix written by withinInto is read.
+        const neighborIds = new Uint32Array(prevNum);
         let recycled = null;
         for (let z = maxZoom; z >= minZoom; z--) {
             const now = performance.now();
@@ -120,7 +122,7 @@ export default class Supercluster {
             // for the next iteration too — carry it forward instead of re-allocating.
             const out = recycled || new Int32Array(prevNum * stride);
             recycled = null;
-            const written = this._cluster(prev, prevNum, z, out);
+            const written = this._cluster(prev, prevNum, z, out, neighborIds);
 
             if (written === prevNum) {
                 // No clusters formed: output coords are bit-identical to input. Reuse the
@@ -323,14 +325,13 @@ export default class Supercluster {
         return Math.max(this.options.minZoom, Math.min(Math.floor(+z), this.options.maxZoom + 1));
     }
 
-    _cluster(data, numItems, zoom, out) {
+    _cluster(data, numItems, zoom, out, neighborIds) {
         const {radius, extent, reduce, minPoints, maxZoom} = this.options;
         const r = radius / (extent * (1 << zoom)) * SCALE;
         const notProcessed = maxZoom + 1;
         const tree = this.trees[zoom + 1];
         const stride = this.stride;
         const limit = numItems * stride;
-        const neighborIds = new Uint32Array(numItems);
         let cursor = 0;
 
         // loop through each point
