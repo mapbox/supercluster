@@ -50,6 +50,17 @@ test('generates unique ids with generateId option', () => {
     assert.deepEqual(ids, [12, 20, 21, 22, 24, 28, 30, 62, 81, 118, 119, 125, 81, 118]);
 });
 
+test('getLeaves treats cluster properties on input points as user data', () => {
+    const features = places.features.map(f => ({
+        ...f,
+        properties: {...f.properties, cluster: 'coastal'}
+    }));
+    const index = new Supercluster().load(features);
+    const leaves = index.getLeaves(164, 2, 5);
+    assert.deepEqual(leaves.map(f => f.properties.name), ['Niagara Falls', 'Cape San Blas']);
+    assert.equal(leaves[0].properties.cluster, 'coastal');
+});
+
 test('getLeaves handles null-property features', () => {
     const index = new Supercluster().load(places.features.concat([{
         type: 'Feature',
