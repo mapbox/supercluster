@@ -242,11 +242,16 @@ export default class Supercluster {
 
     getClusterExpansionZoom(clusterId) {
         let expansionZoom = this._getOriginZoom(clusterId) - 1;
-        while (expansionZoom <= this.options.maxZoom) {
-            const children = this.getChildren(clusterId);
+        if (expansionZoom <= this.options.maxZoom) {
+            // Only merges of two or more children create an id. Unchanged clusters
+            // keep theirs, so the origin zoom is always the first split.
             expansionZoom++;
-            if (children.length !== 1) break;
-            clusterId = children[0].properties.cluster_id;
+
+            const tree = this.trees[expansionZoom];
+            const i = this._getOriginId(clusterId);
+            if (!tree || i >= tree.numItems || tree.data[i * this.stride + OFFSET_PARENT] !== clusterId) {
+                throw new Error('No cluster with the specified id.');
+            }
         }
         return expansionZoom;
     }
