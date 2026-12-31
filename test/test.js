@@ -82,6 +82,23 @@ test('returns cluster expansion zoom for maxZoom', () => {
     assert.deepEqual(index.getClusterExpansionZoom(2504), 5);
 });
 
+test('gets the expansion zoom without creating child features', () => {
+    const points = [
+        {type: 'Feature', geometry: {type: 'Point', coordinates: [0, 0]}},
+        {type: 'Feature', geometry: {type: 'Point', coordinates: [0, 0]}}
+    ];
+    const index = new Supercluster({maxZoom: 30}).load(points);
+    const [cluster] = index.getClusters([-180, -85, 180, 85], 0);
+
+    index._featureJSON = () => assert.fail('unexpected feature construction');
+    assert.equal(index.getClusterExpansionZoom(cluster.id), 31);
+
+    // Same origin and zoom, but the points no longer form a cluster.
+    points[1].geometry.coordinates = [90, 0];
+    index.load(points);
+    assert.throws(() => index.getClusterExpansionZoom(cluster.id), /No cluster with the specified id/);
+});
+
 test('aggregates cluster properties with reduce', () => {
     const index = new Supercluster({
         map: props => ({sum: props.scalerank}),
