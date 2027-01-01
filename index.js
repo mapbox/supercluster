@@ -40,7 +40,6 @@ export default class Supercluster {
         opts.minZoom = Math.min(opts.minZoom, opts.maxZoom);
         this.trees = new Array(opts.maxZoom + 1);
         this.stride = opts.reduce ? 7 : 6;
-        this.clusterProps = [];
     }
 
     load(points) {
@@ -61,6 +60,7 @@ export default class Supercluster {
             if (g && g.type === 'MultiPoint') numPoints += g.coordinates.length - 1;
         }
         this.numPoints = numPoints;
+        this.clusterProps = [];
 
         // retain only per-point fields used by output paths; drop the GeoJSON wrappers
         const props = this.props = new Array(numPoints);
