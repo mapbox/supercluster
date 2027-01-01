@@ -15,6 +15,19 @@ test('generates clusters properly', () => {
     assert.deepEqual(tile.features, placesTile.features);
 });
 
+test('releases unused storage when a dense level collapses', () => {
+    const points = Array.from({length: 100}, (_, id) => ({
+        type: 'Feature', id, geometry: {type: 'Point', coordinates: [0, 0]}
+    }));
+    const index = new Supercluster({maxZoom: 1}).load(points);
+    const [cluster] = index.getClusters([-180, -90, 180, 90], 0);
+    assert.equal(cluster.properties.point_count, points.length);
+    assert.equal(index.getChildren(cluster.id).length, points.length);
+
+    const data = index.trees[1].data;
+    assert.equal(data.buffer.byteLength, index.stride * data.BYTES_PER_ELEMENT);
+});
+
 test('supports minPoints option', () => {
     const index = new Supercluster({minPoints: 5}).load(places.features);
     const tile = index.getTile(0, 0, 0);

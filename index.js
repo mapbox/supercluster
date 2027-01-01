@@ -132,8 +132,10 @@ export default class Supercluster {
                 this.trees[z] = this.trees[z + 1];
                 recycled = out;
             } else {
-                this.trees[z] = this._createTree(out, written);
-                prev = out;
+                // Dense levels can collapse to just a few clusters. Copy only
+                // when the unused tail is larger than the data being kept.
+                prev = written * 2 < prevNum ? out.slice(0, written * stride) : out;
+                this.trees[z] = this._createTree(prev, written);
                 prevNum = written;
             }
 
